@@ -91,6 +91,9 @@
         grounded: false,
         facing: 1,
         animPhase: 0,
+        dashTime: 0,
+        dashCooldown: 0,
+        dashTrail: [],
       };
     }
 
@@ -221,22 +224,47 @@
       const p = this.player;
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-      if (moveDir !== 0) {
-        p.vx += moveDir * p.accel * dt;
-        p.vx = Math.max(-p.speed, Math.min(p.speed, p.vx));
-        p.facing = moveDir;
+      if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+
+      // High-speed dash trigger (consumes BAT-A energy + cooldown)
+      if (input.dash && p.dashCooldown <= 0 && p.dashTime <= 0 && this.batteryA >= 18) {
+        const dashDir = moveDir !== 0 ? moveDir : p.facing;
+        p.facing = dashDir;
+        p.vx = dashDir * 680;
+        p.vy = 0;
+        p.dashTime = 0.18;
+        p.dashCooldown = 0.85;
+        this.batteryA = Math.max(0, this.batteryA - 18);
+        this._spawnSteamPuff(p.x + p.w / 2, p.y + p.h * 0.6, 0.9);
+      }
+
+      if (p.dashTime > 0) {
+        p.dashTime = Math.max(0, p.dashTime - dt);
+        p.dashTrail.push({ x: p.x, y: p.y, alpha: 0.55 });
       } else {
-        const decel = p.friction * dt;
-        if (Math.abs(p.vx) <= decel) p.vx = 0;
-        else p.vx -= Math.sign(p.vx) * decel;
+        if (moveDir !== 0) {
+          p.vx += moveDir * p.accel * dt;
+          p.vx = Math.max(-p.speed, Math.min(p.speed, p.vx));
+          p.facing = moveDir;
+        } else {
+          const decel = p.friction * dt;
+          if (Math.abs(p.vx) <= decel) p.vx = 0;
+          else p.vx -= Math.sign(p.vx) * decel;
+        }
+
+        if (input.jump && p.grounded) {
+          p.vy = -p.jumpForce;
+          p.grounded = false;
+        }
+
+        p.vy += p.gravity * dt;
       }
 
-      if (input.jump && p.grounded) {
-        p.vy = -p.jumpForce;
-        p.grounded = false;
+      // Fade dash afterimages
+      for (let i = p.dashTrail.length - 1; i >= 0; i--) {
+        p.dashTrail[i].alpha -= dt * 3.2;
+        if (p.dashTrail[i].alpha <= 0) p.dashTrail.splice(i, 1);
       }
-
-      p.vy += p.gravity * dt;
 
       // Horizontal move + wall bounds
       p.x += p.vx * dt;
@@ -645,6 +673,15 @@
     _drawPlayer(ctx) {
       const p = this.player;
       const { COLORS } = this.cfg;
+
+      // Dash afterimage trail
+      for (const ghost of p.dashTrail) {
+        ctx.fillStyle = `rgba(124, 224, 242, ${(ghost.alpha * 0.65).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.roundRect(ghost.x + 2, ghost.y + 4, p.w - 4, p.h - 6, 8);
+        ctx.fill();
+      }
+
       const cx = p.x + p.w / 2;
       const isRunning = p.grounded && Math.abs(p.vx) > 10;
       const bob = isRunning ? Math.abs(Math.sin(p.animPhase)) * 3 : Math.sin(p.animPhase) * 1.2;
@@ -959,6 +996,26 @@
         const tag = cell.draining ? "USE" : pct < 99.5 ? "CHG" : "OK";
         ctx.fillText(`${Math.round(pct)}% ${tag}`, x + cellW - 7, cy + 14.5);
       });
+
+      // Dash cooldown indicator below batteries
+      const dashY = y + 66;
+      const ready = this.player.dashCooldown <= 0 && this.batteryA >= 18;
+      const cdRatio = Math.max(0, Math.min(1, 1 - this.player.dashCooldown / 0.85));
+      ctx.fillStyle = "rgba(22, 18, 14, 0.85)";
+      ctx.strokeStyle = ready ? "#7ce0f2" : COLORS.brassDark;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, dashY, cellW, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = ready ? "rgba(124, 224, 242, 0.45)" : "rgba(230, 162, 60, 0.35)";
+      ctx.fillRect(x + 2, dashY + 2, (cellW - 4) * cdRatio, 14);
+
+      ctx.fillStyle = ready ? "#7ce0f2" : COLORS.muted;
+      ctx.font = "bold 9.5px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ready ? "DASH READY [SHIFT/E]" : `DASH ${this.player.dashCooldown.toFixed(1)}s`, x + cellW / 2, dashY + 12.5);
     }
 
     _drawTemperatureGauge(ctx, x, y, w, h) {

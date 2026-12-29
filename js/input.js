@@ -8,6 +8,7 @@
       this.left = false;
       this.right = false;
       this.jump = false;
+      this.dash = false;
       this.onPauseToggle = null;
       this.onRestart = null;
 
@@ -38,6 +39,7 @@
       this.left = false;
       this.right = false;
       this.jump = false;
+      this.dash = false;
     }
 
     _handleKeyDown(event) {
@@ -54,6 +56,8 @@
       } else if (code === "ArrowUp" || code === "KeyW") {
         event.preventDefault();
         this.jump = true;
+      } else if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") {
+        this.dash = true;
       } else if (code === "KeyP" && typeof this.onPauseToggle === "function") {
         this.onPauseToggle();
       } else if (code === "KeyR" && typeof this.onRestart === "function") {
@@ -71,6 +75,8 @@
         this.right = false;
       } else if (code === "ArrowUp" || code === "KeyW") {
         this.jump = false;
+      } else if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") {
+        this.dash = false;
       }
     }
 
