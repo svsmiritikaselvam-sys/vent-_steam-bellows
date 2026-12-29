@@ -444,6 +444,11 @@
       // Unified In-Game HUD (top left + top center: health, timer, objectives, pressure, temp)
       this._drawInGameHUD(ctx);
 
+      // Beginner training banner on Level 1
+      if (this.level.id === 1 && !this.isGameOver) {
+        this._drawBeginnerTip(ctx);
+      }
+
       // Animated Player Character (Steam Engineer)
       this._drawPlayer(ctx);
 
@@ -953,6 +958,33 @@
           ? "BOOST READY (+18%)"
           : "AIR BLADDER";
       ctx.fillText(label, cx, barY + 24);
+    }
+
+    _drawBeginnerTip(ctx) {
+      const { WIDTH, COLORS } = this.cfg;
+      let tip = "Hold [SPACE] or Click to vent steam & pump the bellows";
+      if (this.elapsed > 14 || Math.floor(this.score) >= this.level.targetScore) {
+        tip = "Training Complete! Keep balancing PSI & Furnace Temp";
+      } else if (this.elapsed > 9) {
+        tip = "Keep the Furnace inside 320–680°C for a synergy bonus";
+      } else if (this.elapsed > 4) {
+        tip = "Nice! Hold PSI in the green zone to score faster";
+      }
+
+      ctx.save();
+      ctx.fillStyle = "rgba(22, 18, 14, 0.85)";
+      ctx.strokeStyle = COLORS.safe;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(WIDTH / 2 - 210, 66, 420, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#b9f2c8";
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`TRAINING: ${tip}`, WIDTH / 2, 83);
+      ctx.restore();
     }
 
     _drawInGameHUD(ctx) {
