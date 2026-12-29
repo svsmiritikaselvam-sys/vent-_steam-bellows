@@ -441,6 +441,9 @@
       // Dual Battery Energy Gauges (top right)
       this._drawDualBatteries(ctx, 690, 22);
 
+      // Unified In-Game HUD (top left + top center: health, timer, objectives, pressure, temp)
+      this._drawInGameHUD(ctx);
+
       // Animated Player Character (Steam Engineer)
       this._drawPlayer(ctx);
 
@@ -950,6 +953,94 @@
           ? "BOOST READY (+18%)"
           : "AIR BLADDER";
       ctx.fillText(label, cx, barY + 24);
+    }
+
+    _drawInGameHUD(ctx) {
+      const { WIDTH, COLORS } = this.cfg;
+      const inSafePressure = this.pressure >= this.level.safeMin && this.pressure <= this.level.safeMax;
+      const inSafeTemp = this.temperature >= this.level.tempMin && this.temperature <= this.level.tempMax;
+
+      // Top-left panel: Health + Shift Timer + Objectives
+      ctx.fillStyle = "rgba(22, 18, 14, 0.86)";
+      ctx.strokeStyle = COLORS.brassDark;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(18, 18, 224, 98, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Health cores
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("HEALTH", 28, 35);
+      for (let i = 0; i < this.cfg.GAME.INITIAL_INTEGRITY; i++) {
+        const hx = 78 + i * 20;
+        const alive = i < this.integrity;
+        ctx.fillStyle = alive ? "#e05341" : "#3a2d27";
+        ctx.strokeStyle = alive ? "#f8a599" : "#5a463c";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(hx, 31, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Shift Timer
+      const mins = Math.floor(this.elapsed / 60);
+      const secs = Math.floor(this.elapsed % 60);
+      const timerStr = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      ctx.fillStyle = COLORS.brassBright;
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(timerStr, 232, 35);
+
+      // Objectives checklist
+      const targetScore = this.level.targetScore || 150;
+      const obj1Done = Math.floor(this.score) >= targetScore;
+      const obj2Done = this.surgesSurvived >= 2;
+      const obj3Done = inSafePressure && inSafeTemp;
+
+      ctx.textAlign = "left";
+      ctx.font = "bold 9.5px Segoe UI, sans-serif";
+      ctx.fillStyle = COLORS.brassBright;
+      ctx.fillText("OBJECTIVES", 28, 56);
+
+      ctx.font = "10.5px Segoe UI, sans-serif";
+      ctx.fillStyle = obj1Done ? COLORS.safe : COLORS.text;
+      ctx.fillText(`${obj1Done ? "✓" : "○"} Score ${targetScore} (${Math.floor(this.score)})`, 28, 72);
+      ctx.fillStyle = obj2Done ? COLORS.safe : COLORS.text;
+      ctx.fillText(`${obj2Done ? "✓" : "○"} Survive 2 Surges (${this.surgesSurvived}/2)`, 28, 88);
+      ctx.fillStyle = obj3Done ? COLORS.safe : COLORS.text;
+      ctx.fillText(`${obj3Done ? "✓" : "○"} Balance PSI & Temp`, 28, 104);
+
+      // Top-center compact telemetry pills: Steam Pressure + Furnace Temp
+      const pillW = 128;
+      const pillH = 38;
+      const startX = WIDTH / 2 - pillW - 6;
+      const drawPill = (px, label, value, color) => {
+        ctx.fillStyle = "rgba(22, 18, 14, 0.86)";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(px, 18, pillW, pillH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = "bold 9px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, px + pillW / 2, 31);
+
+        ctx.fillStyle = color;
+        ctx.font = "bold 14px Segoe UI, sans-serif";
+        ctx.fillText(value, px + pillW / 2, 48);
+      };
+
+      const psiColor = inSafePressure ? COLORS.safe : this.pressure > this.level.safeMax ? COLORS.danger : COLORS.warn;
+      const tmpColor = inSafeTemp ? COLORS.safe : this.temperature > this.level.tempMax ? COLORS.danger : COLORS.warn;
+      drawPill(startX, "STEAM PRESSURE", `${Math.round(this.pressure)} PSI`, psiColor);
+      drawPill(WIDTH / 2 + 6, "FURNACE TEMP", `${Math.round(this.temperature)}°C`, tmpColor);
     }
 
     _drawDualBatteries(ctx, x, y) {
