@@ -7,6 +7,7 @@
     MAX_DT: 0.05,
     STORAGE_KEY: "vent_steam_bellows_best_score",
     SETTINGS_KEY: "vent_steam_bellows_settings",
+    STATS_KEY: "vent_steam_bellows_stats",
 
     DEFAULT_SETTINGS: {
       soundEnabled: true,
@@ -20,6 +21,7 @@
         name: "Foundry Boiler",
         tag: "Easy",
         description: "Steady pressure climb with a wide optimal green zone.",
+        targetScore: 150,
         baseRise: 14,
         maxRise: 30,
         ventForce: 50,
@@ -33,6 +35,7 @@
         name: "High-Pressure Turbine",
         tag: "Medium",
         description: "Faster steam buildup and tighter pressure tolerance.",
+        targetScore: 250,
         baseRise: 18,
         maxRise: 40,
         ventForce: 48,
@@ -46,6 +49,7 @@
         name: "Overdrive Core",
         tag: "Hard",
         description: "Relentless pressure surges for master bellows operators.",
+        targetScore: 350,
         baseRise: 22,
         maxRise: 48,
         ventForce: 46,
@@ -54,6 +58,15 @@
         surgeIntervalMin: 3.5,
         surgeIntervalMax: 6,
       },
+    ],
+
+    ACHIEVEMENTS: [
+      { id: "first_shift", title: "First Shift", desc: "Complete 1 boiler shift." },
+      { id: "steady_hand", title: "Steady Hand", desc: "Reach a x2.5 combo multiplier." },
+      { id: "century_club", title: "Century Club", desc: "Score 100+ points in a shift." },
+      { id: "high_roller", title: "High Roller", desc: "Score 300+ points in a shift." },
+      { id: "surge_survivor", title: "Surge Survivor", desc: "Survive 3 steam surges in one shift." },
+      { id: "boiler_master", title: "Boiler Master", desc: "Play all 3 boiler levels." },
     ],
 
     GAME: {

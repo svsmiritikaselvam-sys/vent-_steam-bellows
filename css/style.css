@@ -124,6 +124,189 @@ canvas {
   width: min(360px, 100%);
 }
 
+.panel-card.dashboard-card {
+  width: min(820px, 100%);
+  max-height: 92%;
+  overflow-y: auto;
+  align-items: stretch;
+  text-align: left;
+  gap: 12px;
+  padding: 18px 22px;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard-header h2 {
+  font-size: 1.45rem;
+}
+
+.rank-badge {
+  background: linear-gradient(180deg, rgba(242, 193, 90, 0.25), rgba(212, 155, 56, 0.14));
+  border: 1px solid var(--brass-bright);
+  color: var(--brass-bright);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dash-progress-wrap {
+  background: rgba(18, 15, 12, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.dash-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.dash-progress-label strong {
+  color: var(--brass-bright);
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: #2b241e;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brass), var(--safe));
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-section-title {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--brass-bright);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.kpi-card {
+  background: rgba(18, 15, 12, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kpi-card span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.kpi-card strong {
+  font-size: 1rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.dash-level-card {
+  background: rgba(18, 15, 12, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dash-level-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--brass-bright);
+  font-weight: 700;
+}
+
+.dash-level-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dash-level-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ach-card {
+  background: rgba(18, 15, 12, 0.6);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  opacity: 0.62;
+}
+
+.ach-card.unlocked {
+  opacity: 1;
+  border-color: var(--safe);
+  background: rgba(78, 184, 108, 0.12);
+}
+
+.ach-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ach-card.unlocked .ach-title {
+  color: #8ee5a4;
+}
+
+.ach-desc {
+  font-size: 0.73rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
 .menu-badge {
   font-size: 0.72rem;
   letter-spacing: 0.16em;

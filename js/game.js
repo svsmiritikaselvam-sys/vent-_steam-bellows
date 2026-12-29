@@ -52,6 +52,8 @@
       this.ambientSteamTimer = 0;
       this.surgeTimer = 5;
       this.surgeActive = 0;
+      this.surgesSurvived = 0;
+      this.maxCombo = 1;
       this.isGameOver = false;
       this.isVenting = false;
     }
@@ -75,6 +77,7 @@
       this.surgeTimer -= dt;
       if (this.surgeTimer <= 0) {
         this.surgeActive = this.settings.surgeMode === "intense" ? 2.1 : 1.6;
+        this.surgesSurvived += 1;
         const span = this.level.surgeIntervalMax - this.level.surgeIntervalMin;
         this.surgeTimer = (this.level.surgeIntervalMin + Math.random() * span) * surgeFactor;
       }
@@ -120,6 +123,7 @@
       const inSafeZone = this.pressure >= this.level.safeMin && this.pressure <= this.level.safeMax;
       if (inSafeZone) {
         this.combo = Math.min(4, this.combo + dt * 0.25);
+        this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.score += g.SCORE_PER_SECOND * this.combo * dt;
       } else {
         this.combo = Math.max(1, this.combo - dt * 0.7);

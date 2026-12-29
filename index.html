@@ -29,6 +29,7 @@
 
           <div class="menu-actions">
             <button class="btn primary menu-btn" id="btn-play" type="button">&#9654; Play</button>
+            <button class="btn menu-btn" id="btn-dashboard" type="button">&#128202; Dashboard</button>
             <button class="btn menu-btn" id="btn-levels" type="button">&#9881; Level Selection</button>
             <button class="btn menu-btn" id="btn-instructions" type="button">&#128214; Instructions</button>
             <button class="btn menu-btn" id="btn-settings" type="button">&#9874; Settings</button>
@@ -36,6 +37,54 @@
           </div>
 
           <p class="selected-level-note">Selected: <strong id="menu-selected-level">Level 1 &middot; Foundry Boiler</strong></p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="overlay-dashboard">
+        <div class="panel-card dashboard-card">
+          <div class="dashboard-header">
+            <div>
+              <h2>Operator Dashboard</h2>
+              <p class="subtitle">Player progress, level scores, achievements, and shift statistics.</p>
+            </div>
+            <div class="rank-badge" id="dash-rank">Apprentice</div>
+          </div>
+
+          <div class="dash-progress-wrap">
+            <div class="dash-progress-label">
+              <span>Overall Mastery Progress</span>
+              <strong id="dash-progress-pct">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="dash-progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="dash-section">
+            <h3 class="dash-section-title">Game Statistics</h3>
+            <div class="kpi-grid">
+              <div class="kpi-card"><span>Shifts Played</span><strong id="stat-shifts">0</strong></div>
+              <div class="kpi-card"><span>Best Score</span><strong id="stat-best">0</strong></div>
+              <div class="kpi-card"><span>Total Score</span><strong id="stat-total-score">0</strong></div>
+              <div class="kpi-card"><span>Play Time</span><strong id="stat-playtime">0:00</strong></div>
+              <div class="kpi-card"><span>Surges Survived</span><strong id="stat-surges">0</strong></div>
+              <div class="kpi-card"><span>Max Combo</span><strong id="stat-combo">x1.0</strong></div>
+            </div>
+          </div>
+
+          <div class="dash-section">
+            <h3 class="dash-section-title">Three Levels &amp; Scores</h3>
+            <div class="dash-level-grid" id="dash-level-grid"></div>
+          </div>
+
+          <div class="dash-section">
+            <h3 class="dash-section-title">Achievements (<span id="dash-ach-count">0/6</span>)</h3>
+            <div class="ach-grid" id="dash-ach-grid"></div>
+          </div>
+
+          <div class="panel-footer">
+            <button class="btn primary" id="btn-dashboard-back" type="button">&larr; Back to Menu</button>
+          </div>
         </div>
       </div>
 
@@ -131,7 +180,7 @@
     </main>
 
     <footer class="game-footer">
-      <span>Phase 2 &middot; Main Menu &amp; Level Selection</span>
+      <span>Phase 3 &middot; Operator Dashboard &amp; Statistics</span>
       <span class="footer-controls">
         <button class="btn small" id="btn-pause-toggle" type="button">Pause</button>
       </span>
