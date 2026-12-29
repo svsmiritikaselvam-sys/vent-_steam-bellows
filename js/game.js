@@ -26,8 +26,11 @@
     }
 
     updateAmbient(dt) {
+      this.elapsed += dt;
       this.gearAngle += dt * 0.65;
       this.bellowsPhase += dt * 1.8;
+      this._updateEmbers(dt);
+      this._updateGeysers(dt);
       this.ambientSteamTimer -= dt;
       if (this.ambientSteamTimer <= 0) {
         this.ambientSteamTimer = 0.24;
@@ -49,6 +52,8 @@
       this.shakeTime = 0;
       this.shakeAmount = 0;
       this.particles = [];
+      this.embers = this._createEmbers(28);
+      this.geyserTimers = [1.8, 4.2];
       this.ambientSteamTimer = 0;
       this.surgeTimer = 5;
       this.surgeActive = 0;
@@ -140,6 +145,8 @@
         this.shakeTime = 0.08;
       }
 
+      this._updateEmbers(dt);
+      this._updateGeysers(dt);
       this._updateParticles(dt);
     }
 
@@ -201,21 +208,45 @@
         ctx.translate(dx, dy);
       }
 
-      // Background gradient
+      // Background volcanic cavern gradient
       const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-      bg.addColorStop(0, COLORS.bgTop);
-      bg.addColorStop(1, COLORS.bgBottom);
+      bg.addColorStop(0, "#1c1210");
+      bg.addColorStop(0.55, "#2b1a14");
+      bg.addColorStop(1, "#401a0e");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // Background pipes
+      // Warm ambient lava glow rising from bottom
+      const lavaGlow = ctx.createRadialGradient(WIDTH / 2, HEIGHT + 30, 40, WIDTH / 2, HEIGHT - 40, 460);
+      lavaGlow.addColorStop(0, "rgba(255, 110, 30, 0.34)");
+      lavaGlow.addColorStop(0.55, "rgba(220, 70, 20, 0.14)");
+      lavaGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = lavaGlow;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      // Layered volcanic rocks & cavern ridges
+      this._drawVolcanicRocks(ctx);
+
+      // Rising floating embers
+      this._drawEmbers(ctx);
+
+      // Animated erupting geysers
+      this._drawGeysers(ctx);
+
+      // Background steam pipes & flanges
       this._drawPipes(ctx);
 
       // Rotating brass gears
       this._drawGear(ctx, 130, 120, 48, 10, this.gearAngle, "#3b3025");
       this._drawGear(ctx, 760, 150, 56, 12, -this.gearAngle * 0.85, "#3b3025");
 
-      // Floor plate
+      // Industrial furnace glow chamber under boiler
+      this._drawFurnace(ctx, 450, 415);
+
+      // Flowing molten lava river beneath catwalk
+      this._drawLava(ctx);
+
+      // Metal catwalk / floor plate
       ctx.fillStyle = "#261f1a";
       ctx.fillRect(0, 445, WIDTH, 95);
       ctx.strokeStyle = COLORS.brassDark;
@@ -274,6 +305,193 @@
       ctx.fillText(zoneLabel, WIDTH / 2, 520);
 
       ctx.restore();
+    }
+
+    _createEmbers(count) {
+      const embers = [];
+      for (let i = 0; i < count; i++) {
+        embers.push({
+          x: Math.random() * this.cfg.WIDTH,
+          y: Math.random() * 440,
+          vy: 18 + Math.random() * 34,
+          size: 1.5 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+      return embers;
+    }
+
+    _updateEmbers(dt) {
+      if (!this.embers) return;
+      for (const e of this.embers) {
+        e.y -= e.vy * dt;
+        e.x += Math.sin(this.elapsed * 2 + e.phase) * 14 * dt;
+        if (e.y < -10) {
+          e.y = 435;
+          e.x = Math.random() * this.cfg.WIDTH;
+        }
+      }
+    }
+
+    _drawEmbers(ctx) {
+      if (!this.embers) return;
+      for (const e of this.embers) {
+        const flicker = 0.45 + 0.45 * Math.sin(this.elapsed * 6 + e.phase);
+        ctx.fillStyle = `rgba(255, 185, 75, ${flicker.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    _updateGeysers(dt) {
+      if (!this.geyserTimers) return;
+      const xs = [86, 818];
+      for (let i = 0; i < this.geyserTimers.length; i++) {
+        this.geyserTimers[i] -= dt;
+        if (this.geyserTimers[i] <= 0) {
+          this.geyserTimers[i] = 3.2 + Math.random() * 2.5;
+          for (let p = 0; p < 10; p++) {
+            this.particles.push({
+              x: xs[i] + (Math.random() - 0.5) * 18,
+              y: 398,
+              vx: (Math.random() - 0.5) * 32,
+              vy: -135 - Math.random() * 90,
+              radius: 8 + Math.random() * 10,
+              alpha: 0.52,
+              life: 0,
+              maxLife: 0.95 + Math.random() * 0.55,
+            });
+          }
+        }
+      }
+    }
+
+    _drawVolcanicRocks(ctx) {
+      // Distant basalt ridge
+      ctx.fillStyle = "#241612";
+      ctx.beginPath();
+      ctx.moveTo(0, 445);
+      ctx.lineTo(0, 265);
+      ctx.lineTo(95, 225);
+      ctx.lineTo(175, 290);
+      ctx.lineTo(290, 210);
+      ctx.lineTo(410, 285);
+      ctx.lineTo(540, 200);
+      ctx.lineTo(660, 270);
+      ctx.lineTo(790, 215);
+      ctx.lineTo(900, 275);
+      ctx.lineTo(900, 445);
+      ctx.closePath();
+      ctx.fill();
+
+      // Foreground jagged rock ledges for geysers
+      ctx.fillStyle = "#19110e";
+      ctx.beginPath();
+      ctx.moveTo(0, 445);
+      ctx.lineTo(0, 355);
+      ctx.lineTo(60, 385);
+      ctx.lineTo(118, 385);
+      ctx.lineTo(165, 445);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(900, 445);
+      ctx.lineTo(900, 350);
+      ctx.lineTo(845, 385);
+      ctx.lineTo(785, 388);
+      ctx.lineTo(735, 445);
+      ctx.closePath();
+      ctx.fill();
+
+      // Warm rim highlight on rock tops
+      ctx.strokeStyle = "rgba(255, 130, 50, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(60, 385);
+      ctx.lineTo(118, 385);
+      ctx.moveTo(785, 388);
+      ctx.lineTo(845, 385);
+      ctx.stroke();
+    }
+
+    _drawGeysers(ctx) {
+      const xs = [86, 818];
+      for (const gx of xs) {
+        ctx.fillStyle = "#3a241b";
+        ctx.beginPath();
+        ctx.moveTo(gx - 24, 412);
+        ctx.lineTo(gx - 12, 386);
+        ctx.lineTo(gx + 12, 386);
+        ctx.lineTo(gx + 24, 412);
+        ctx.closePath();
+        ctx.fill();
+
+        const glow = 0.25 + 0.15 * Math.sin(this.elapsed * 5 + gx);
+        ctx.fillStyle = `rgba(175, 225, 240, ${glow.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(gx, 386, 12, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    _drawFurnace(ctx, cx, cy) {
+      // Brick/iron furnace arch
+      ctx.fillStyle = "#2b1d17";
+      ctx.strokeStyle = "#5c3b28";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 62, Math.PI, 0);
+      ctx.lineTo(cx + 62, 445);
+      ctx.lineTo(cx - 62, 445);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Flickering molten furnace core
+      const flicker = 0.8 + 0.2 * Math.sin(this.elapsed * 11);
+      const fireGrad = ctx.createRadialGradient(cx, 440, 8, cx, 425, 52);
+      fireGrad.addColorStop(0, `rgba(255, 235, 130, ${flicker.toFixed(2)})`);
+      fireGrad.addColorStop(0.5, `rgba(255, 115, 25, ${(flicker * 0.85).toFixed(2)})`);
+      fireGrad.addColorStop(1, "rgba(180, 40, 10, 0)");
+      ctx.fillStyle = fireGrad;
+      ctx.beginPath();
+      ctx.arc(cx, 425, 48, Math.PI, 0);
+      ctx.lineTo(cx + 48, 445);
+      ctx.lineTo(cx - 48, 445);
+      ctx.closePath();
+      ctx.fill();
+
+      // Iron grate bars
+      ctx.strokeStyle = "#1c130f";
+      ctx.lineWidth = 4;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 16, 392);
+        ctx.lineTo(cx + i * 16, 445);
+        ctx.stroke();
+      }
+    }
+
+    _drawLava(ctx) {
+      const { WIDTH } = this.cfg;
+      const baseY = 432;
+      const lavaGrad = ctx.createLinearGradient(0, baseY - 6, 0, 452);
+      lavaGrad.addColorStop(0, "#ffcc4d");
+      lavaGrad.addColorStop(0.35, "#ff6a1a");
+      lavaGrad.addColorStop(1, "#a6240c");
+
+      ctx.fillStyle = lavaGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 452);
+      for (let x = 0; x <= WIDTH; x += 24) {
+        const wave = Math.sin(x * 0.03 + this.elapsed * 2.8) * 3.5;
+        ctx.lineTo(x, baseY + wave);
+      }
+      ctx.lineTo(WIDTH, 452);
+      ctx.closePath();
+      ctx.fill();
     }
 
     _drawPipes(ctx) {
