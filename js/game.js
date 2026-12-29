@@ -50,6 +50,8 @@
       this.damageCooldown = 0;
       this.bellowsPhase = 0;
       this.airBladder = 100;
+      this.batteryA = 100;
+      this.batteryB = 100;
       this.bellowsNearPlayer = false;
       this.gearAngle = 0;
       this.shakeTime = 0;
@@ -131,16 +133,26 @@
       this.bellowsNearPlayer = px >= 150 && px <= 330;
       const engineerBoost = this.bellowsNearPlayer ? 1.18 : 1.0;
 
-      // Apply venting force using compression air bladder
-      if (this.isVenting && this.airBladder > 4) {
+      // Apply venting force using compression air bladder + Battery A
+      if (this.isVenting && this.airBladder > 4 && this.batteryA > 2) {
         const bladderFactor = 0.45 + 0.55 * (this.airBladder / 100);
         this.pressure -= this.level.ventForce * engineerBoost * bladderFactor * dt;
         this.airBladder = Math.max(0, this.airBladder - 36 * dt);
+        this.batteryA = Math.max(0, this.batteryA - 22 * dt);
         this.bellowsPhase += dt * 15;
         this._spawnSteamBurst(this.bellowsNearPlayer ? 3 : 2);
       } else {
         this.airBladder = Math.min(100, this.airBladder + 48 * dt);
+        this.batteryA = Math.min(100, this.batteryA + 18 * dt);
         this.bellowsPhase += dt * 2.2;
+      }
+
+      // Battery B: automatic furnace stabilizer / cooling assist
+      const auxCooling = this.temperature > this.level.tempMax && this.batteryB > 2 ? 32 : 0;
+      if (auxCooling > 0) {
+        this.batteryB = Math.max(0, this.batteryB - 16 * dt);
+      } else {
+        this.batteryB = Math.min(100, this.batteryB + 12 * dt);
       }
 
       this.pressure += riseRate * dt;
@@ -165,7 +177,7 @@
       const heatFromPressure = (this.pressure - 40) * 0.95;
       const surgeHeat = this.surgeActive > 0 ? 42 : 0;
       const coolingFromVent = this.isVenting && this.airBladder > 4 ? 75 : 0;
-      this.temperature += (heatFromPressure + surgeHeat - coolingFromVent + 18) * dt;
+      this.temperature += (heatFromPressure + surgeHeat - coolingFromVent - auxCooling + 18) * dt;
       this.temperature = Math.max(100, Math.min(1000, this.temperature));
 
       if (this.temperature >= 980) {
@@ -397,6 +409,9 @@
 
       // Linked Furnace Temperature Gauge
       this._drawTemperatureGauge(ctx, 565, 190, 26, 200);
+
+      // Dual Battery Energy Gauges (top right)
+      this._drawDualBatteries(ctx, 690, 22);
 
       // Animated Player Character (Steam Engineer)
       this._drawPlayer(ctx);
@@ -898,6 +913,52 @@
           ? "BOOST READY (+18%)"
           : "AIR BLADDER";
       ctx.fillText(label, cx, barY + 24);
+    }
+
+    _drawDualBatteries(ctx, x, y) {
+      const cells = [
+        { label: "BAT-A VENT", value: this.batteryA, draining: this.isVenting && this.airBladder > 4 && this.batteryA > 2 },
+        { label: "BAT-B COOL", value: this.batteryB, draining: this.temperature > this.level.tempMax && this.batteryB > 2 },
+      ];
+
+      const { COLORS } = this.cfg;
+      const cellW = 178;
+      const cellH = 22;
+
+      cells.forEach((cell, i) => {
+        const cy = y + i * 32;
+        const pct = Math.max(0, Math.min(100, cell.value));
+
+        // Casing
+        ctx.fillStyle = "rgba(22, 18, 14, 0.88)";
+        ctx.strokeStyle = COLORS.brass;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(x, cy, cellW, cellH, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Battery terminal cap
+        ctx.fillStyle = COLORS.brass;
+        ctx.fillRect(x + cellW, cy + 6, 5, 10);
+
+        // Charge fill
+        const fillW = Math.max(0, (cellW - 6) * (pct / 100));
+        ctx.fillStyle = pct > 55 ? COLORS.safe : pct > 25 ? COLORS.warn : COLORS.danger;
+        ctx.beginPath();
+        ctx.roundRect(x + 3, cy + 3, fillW, cellH - 6, 3);
+        ctx.fill();
+
+        // Text readout
+        ctx.fillStyle = COLORS.text;
+        ctx.font = "bold 10px Segoe UI, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(cell.label, x + 7, cy + 14.5);
+
+        ctx.textAlign = "right";
+        const tag = cell.draining ? "USE" : pct < 99.5 ? "CHG" : "OK";
+        ctx.fillText(`${Math.round(pct)}% ${tag}`, x + cellW - 7, cy + 14.5);
+      });
     }
 
     _drawTemperatureGauge(ctx, x, y, w, h) {
