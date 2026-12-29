@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vent Steam Bellows</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="game-header">
+      <h1 class="game-title">Vent Steam Bellows</h1>
+      <div class="hud-bar" id="hud">
+        <span class="hud-item">Score: <strong id="hud-score">0</strong></span>
+        <span class="hud-item">Best: <strong id="hud-best">0</strong></span>
+        <span class="hud-item">Integrity: <strong id="hud-integrity">3/3</strong></span>
+      </div>
+    </header>
+
+    <main class="canvas-wrapper">
+      <canvas id="gameCanvas" width="900" height="540" aria-label="Vent Steam Bellows game canvas"></canvas>
+
+      <div class="overlay" id="overlay-menu">
+        <h2>Vent Steam Bellows</h2>
+        <p class="subtitle">Keep the boiler pressure inside the green zone by pumping the bellows and venting steam.</p>
+        <button class="btn primary" id="btn-start" type="button">Start Shift</button>
+        <p class="controls-hint">
+          Hold <kbd>Space</kbd> / <kbd>Click</kbd> to Vent Steam &nbsp;|&nbsp; <kbd>P</kbd> Pause &nbsp;|&nbsp; <kbd>R</kbd> Restart
+        </p>
+      </div>
+
+      <div class="overlay hidden" id="overlay-pause">
+        <h2>Paused</h2>
+        <button class="btn primary" id="btn-resume" type="button">Resume</button>
+        <button class="btn" id="btn-restart-pause" type="button">Restart</button>
+      </div>
+
+      <div class="overlay hidden" id="overlay-gameover">
+        <h2>Boiler Ruptured!</h2>
+        <p class="subtitle">Final Score: <strong id="final-score">0</strong> &nbsp;|&nbsp; Best: <strong id="final-best">0</strong></p>
+        <button class="btn primary" id="btn-restart" type="button">Try Again</button>
+      </div>
+    </main>
+
+    <footer class="game-footer">
+      <span>Phase 1 &middot; HTML5 Canvas Core Loop</span>
+      <span class="footer-controls">
+        <button class="btn small" id="btn-pause-toggle" type="button">Pause</button>
+      </span>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
