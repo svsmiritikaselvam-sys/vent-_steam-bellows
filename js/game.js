@@ -48,6 +48,8 @@
       this.combo = 1;
       this.damageCooldown = 0;
       this.bellowsPhase = 0;
+      this.airBladder = 100;
+      this.bellowsNearPlayer = false;
       this.gearAngle = 0;
       this.shakeTime = 0;
       this.shakeAmount = 0;
@@ -123,12 +125,20 @@
         riseRate += this.settings.surgeMode === "intense" ? 18 : 14;
       }
 
-      // Apply venting force from bellows
-      if (this.isVenting) {
-        this.pressure -= this.level.ventForce * dt;
-        this.bellowsPhase += dt * 14;
-        this._spawnSteamBurst(2);
+      // Proximity bonus when the Steam Engineer operates near the bellows
+      const px = this.player.x + this.player.w / 2;
+      this.bellowsNearPlayer = px >= 150 && px <= 330;
+      const engineerBoost = this.bellowsNearPlayer ? 1.18 : 1.0;
+
+      // Apply venting force using compression air bladder
+      if (this.isVenting && this.airBladder > 4) {
+        const bladderFactor = 0.45 + 0.55 * (this.airBladder / 100);
+        this.pressure -= this.level.ventForce * engineerBoost * bladderFactor * dt;
+        this.airBladder = Math.max(0, this.airBladder - 36 * dt);
+        this.bellowsPhase += dt * 15;
+        this._spawnSteamBurst(this.bellowsNearPlayer ? 3 : 2);
       } else {
+        this.airBladder = Math.min(100, this.airBladder + 48 * dt);
         this.bellowsPhase += dt * 2.2;
       }
 
@@ -249,7 +259,17 @@
 
     _spawnSteamBurst(count) {
       for (let i = 0; i < count; i++) {
-        this._spawnSteamPuff(255 + (Math.random() - 0.5) * 26, 200 + (Math.random() - 0.5) * 18, 1.2);
+        // Directional steam jet generated from bellows nozzle toward boiler
+        this.particles.push({
+          x: 268 + (Math.random() - 0.5) * 14,
+          y: 315 + (Math.random() - 0.5) * 16,
+          vx: 110 + Math.random() * 90,
+          vy: -28 + (Math.random() - 0.5) * 32,
+          radius: 7 + Math.random() * 9,
+          alpha: 0.72,
+          life: 0,
+          maxLife: 0.55 + Math.random() * 0.35,
+        });
       }
     }
 
@@ -792,35 +812,71 @@
 
     _drawBellows(ctx, cx, cy) {
       const { COLORS } = this.cfg;
-      const squeeze = this.isVenting ? Math.sin(this.bellowsPhase) * 14 + 18 : Math.sin(this.bellowsPhase) * 3;
-      const w = 130 - squeeze;
-      const h = 110 + squeeze * 0.45;
+      const compression = 1 - this.airBladder / 100;
+      const squeeze = this.isVenting && this.airBladder > 4
+        ? 16 + compression * 26 + Math.sin(this.bellowsPhase) * 6
+        : Math.sin(this.bellowsPhase) * 2.5 + compression * 14;
+      const w = 132 - squeeze;
+      const h = 110 + squeeze * 0.35;
       const x = cx - w / 2;
       const y = cy - h / 2;
 
-      // Accordion pleats
-      ctx.fillStyle = "#6e472b";
-      ctx.strokeStyle = COLORS.brass;
-      ctx.lineWidth = 2;
+      // Highlight ring when engineer is in proximity
+      if (this.bellowsNearPlayer) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(242, 193, 90, 0.55)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(x - 20, y - 10, w + 40, h + 20, 12);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Compression air bladder accordion pleats
       const pleats = 4;
       for (let i = 0; i < pleats; i++) {
         const px = x + (i / pleats) * w;
-        const pw = w / pleats - 4;
+        const pw = Math.max(8, w / pleats - 4);
+        ctx.fillStyle = this.isVenting && this.airBladder > 4 ? "#8f5932" : "#6e472b";
+        ctx.strokeStyle = COLORS.brass;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(px, y + 6, pw, h - 12, 6);
         ctx.fill();
         ctx.stroke();
       }
 
-      // End nozzle plate
-      ctx.fillStyle = this.isVenting ? COLORS.brassBright : COLORS.brassDark;
+      // End nozzle plates
+      ctx.fillStyle = this.isVenting && this.airBladder > 4 ? COLORS.brassBright : COLORS.brassDark;
       ctx.fillRect(x - 14, y, 16, h);
       ctx.fillRect(x + w - 4, y + 12, 16, h - 24);
 
-      ctx.fillStyle = COLORS.muted;
-      ctx.font = "12px Segoe UI, sans-serif";
+      // Air bladder charge bar under bellows
+      const barW = 112;
+      const barH = 10;
+      const barX = cx - barW / 2;
+      const barY = cy + 72;
+      ctx.fillStyle = "#181410";
+      ctx.strokeStyle = COLORS.brassDark;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      const fillW = Math.max(0, (barW - 4) * (this.airBladder / 100));
+      ctx.fillStyle = this.airBladder > 35 ? "#69d2e7" : COLORS.warn;
+      ctx.fillRect(barX + 2, barY + 2, fillW, barH - 4);
+
+      ctx.fillStyle = this.bellowsNearPlayer ? COLORS.brassBright : COLORS.muted;
+      ctx.font = "bold 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(this.isVenting ? "VENTING" : "BELLOWS", cx, cy + h / 2 + 26);
+      const label = this.isVenting && this.airBladder > 4
+        ? "GENERATING STEAM"
+        : this.bellowsNearPlayer
+          ? "BOOST READY (+18%)"
+          : "AIR BLADDER";
+      ctx.fillText(label, cx, barY + 24);
     }
 
     _drawPressureGauge(ctx, cx, cy, r) {
