@@ -11,6 +11,7 @@
     <header class="game-header">
       <h1 class="game-title">Vent Steam Bellows</h1>
       <div class="hud-bar" id="hud">
+        <span class="hud-item">Level: <strong id="hud-level">1</strong></span>
         <span class="hud-item">Score: <strong id="hud-score">0</strong></span>
         <span class="hud-item">Best: <strong id="hud-best">0</strong></span>
         <span class="hud-item">Integrity: <strong id="hud-integrity">3/3</strong></span>
@@ -21,29 +22,116 @@
       <canvas id="gameCanvas" width="900" height="540" aria-label="Vent Steam Bellows game canvas"></canvas>
 
       <div class="overlay" id="overlay-menu">
-        <h2>Vent Steam Bellows</h2>
-        <p class="subtitle">Keep the boiler pressure inside the green zone by pumping the bellows and venting steam.</p>
-        <button class="btn primary" id="btn-start" type="button">Start Shift</button>
-        <p class="controls-hint">
-          Hold <kbd>Space</kbd> / <kbd>Click</kbd> to Vent Steam &nbsp;|&nbsp; <kbd>P</kbd> Pause &nbsp;|&nbsp; <kbd>R</kbd> Restart
-        </p>
+        <div class="menu-card">
+          <div class="menu-badge">Industrial Arcade</div>
+          <h2 class="menu-title">Vent Steam Bellows</h2>
+          <p class="menu-subtitle">Keep the boiler steady. Master the bellows.</p>
+
+          <div class="menu-actions">
+            <button class="btn primary menu-btn" id="btn-play" type="button">&#9654; Play</button>
+            <button class="btn menu-btn" id="btn-levels" type="button">&#9881; Level Selection</button>
+            <button class="btn menu-btn" id="btn-instructions" type="button">&#128214; Instructions</button>
+            <button class="btn menu-btn" id="btn-settings" type="button">&#9874; Settings</button>
+            <button class="btn danger-outline menu-btn" id="btn-exit" type="button">&#10005; Exit</button>
+          </div>
+
+          <p class="selected-level-note">Selected: <strong id="menu-selected-level">Level 1 &middot; Foundry Boiler</strong></p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="overlay-levels">
+        <div class="panel-card wide">
+          <h2>Level Selection</h2>
+          <p class="subtitle">Choose your boiler shift before heading down to the engine room.</p>
+          <div class="level-grid" id="level-grid"></div>
+          <div class="panel-footer">
+            <button class="btn" id="btn-levels-back" type="button">&larr; Back</button>
+            <button class="btn primary" id="btn-levels-play" type="button">&#9654; Start Selected</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="overlay-instructions">
+        <div class="panel-card">
+          <h2>Instructions</h2>
+          <ul class="instruction-list">
+            <li><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>&uarr;</kbd> or <strong>Hold Click</strong> to pump the bellows and vent steam.</li>
+            <li>Keep the pressure needle inside the <strong>green optimal zone</strong> to build score and combo multiplier.</li>
+            <li>Watch out for <strong>Steam Surges</strong> that push pressure rapidly into the red zone.</li>
+            <li>Hitting <strong>100 PSI</strong> or dropping to <strong>0 PSI</strong> damages boiler integrity. Lose all 3 and the boiler ruptures!</li>
+            <li><kbd>P</kbd> pauses/resumes your shift. <kbd>R</kbd> restarts quickly.</li>
+          </ul>
+          <div class="panel-footer">
+            <button class="btn primary" id="btn-instructions-back" type="button">&larr; Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="overlay-settings">
+        <div class="panel-card">
+          <h2>Settings</h2>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Sound Effects</span>
+              <input type="checkbox" id="setting-sound" />
+            </label>
+            <label class="setting-row">
+              <span>Screen Shake</span>
+              <input type="checkbox" id="setting-shake" />
+            </label>
+            <label class="setting-row">
+              <span>Steam Surge Intensity</span>
+              <select id="setting-surge" class="select-input">
+                <option value="normal">Standard</option>
+                <option value="intense">Intense</option>
+              </select>
+            </label>
+            <div class="setting-row">
+              <span>Best Score Data</span>
+              <button class="btn small danger-outline" id="btn-reset-best" type="button">Reset Best</button>
+            </div>
+          </div>
+          <div class="panel-footer">
+            <button class="btn primary" id="btn-settings-back" type="button">&larr; Save &amp; Back</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="overlay-exit">
+        <div class="panel-card">
+          <h2>Shift Ended</h2>
+          <p class="subtitle">Thanks for operating the boilers! You can safely close this browser tab or return to the main menu.</p>
+          <div class="panel-footer">
+            <button class="btn primary" id="btn-exit-return" type="button">Return to Menu</button>
+          </div>
+        </div>
       </div>
 
       <div class="overlay hidden" id="overlay-pause">
-        <h2>Paused</h2>
-        <button class="btn primary" id="btn-resume" type="button">Resume</button>
-        <button class="btn" id="btn-restart-pause" type="button">Restart</button>
+        <div class="panel-card compact">
+          <h2>Paused</h2>
+          <div class="menu-actions">
+            <button class="btn primary menu-btn" id="btn-resume" type="button">Resume</button>
+            <button class="btn menu-btn" id="btn-restart-pause" type="button">Restart</button>
+            <button class="btn menu-btn" id="btn-menu-pause" type="button">Main Menu</button>
+          </div>
+        </div>
       </div>
 
       <div class="overlay hidden" id="overlay-gameover">
-        <h2>Boiler Ruptured!</h2>
-        <p class="subtitle">Final Score: <strong id="final-score">0</strong> &nbsp;|&nbsp; Best: <strong id="final-best">0</strong></p>
-        <button class="btn primary" id="btn-restart" type="button">Try Again</button>
+        <div class="panel-card compact">
+          <h2>Boiler Ruptured!</h2>
+          <p class="subtitle">Final Score: <strong id="final-score">0</strong> &nbsp;|&nbsp; Best: <strong id="final-best">0</strong></p>
+          <div class="menu-actions">
+            <button class="btn primary menu-btn" id="btn-restart" type="button">Try Again</button>
+            <button class="btn menu-btn" id="btn-menu-gameover" type="button">Main Menu</button>
+          </div>
+        </div>
       </div>
     </main>
 
     <footer class="game-footer">
-      <span>Phase 1 &middot; HTML5 Canvas Core Loop</span>
+      <span>Phase 2 &middot; Main Menu &amp; Level Selection</span>
       <span class="footer-controls">
         <button class="btn small" id="btn-pause-toggle" type="button">Pause</button>
       </span>

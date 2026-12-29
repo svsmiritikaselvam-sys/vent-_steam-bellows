@@ -4,8 +4,36 @@
   class SteamGame {
     constructor(config) {
       this.cfg = config;
+      this.level = config.LEVELS[0];
+      this.settings = { ...config.DEFAULT_SETTINGS };
       this.bestScore = this._loadBestScore();
       this.reset();
+    }
+
+    setLevel(level) {
+      if (level) {
+        this.level = level;
+      }
+    }
+
+    setSettings(settings) {
+      this.settings = { ...this.cfg.DEFAULT_SETTINGS, ...settings };
+    }
+
+    resetBestScore() {
+      this.bestScore = 0;
+      this._saveBestScore(0);
+    }
+
+    updateAmbient(dt) {
+      this.gearAngle += dt * 0.65;
+      this.bellowsPhase += dt * 1.8;
+      this.ambientSteamTimer -= dt;
+      if (this.ambientSteamTimer <= 0) {
+        this.ambientSteamTimer = 0.24;
+        this._spawnSteamPuff(450 + (Math.random() - 0.5) * 32, 145, 0.65);
+      }
+      this._updateParticles(dt);
     }
 
     reset() {
@@ -43,10 +71,12 @@
       }
 
       // Periodic steam surge for dynamic tension
+      const surgeFactor = this.settings.surgeMode === "intense" ? 0.72 : 1;
       this.surgeTimer -= dt;
       if (this.surgeTimer <= 0) {
-        this.surgeActive = 1.6;
-        this.surgeTimer = 6 + Math.random() * 4;
+        this.surgeActive = this.settings.surgeMode === "intense" ? 2.1 : 1.6;
+        const span = this.level.surgeIntervalMax - this.level.surgeIntervalMin;
+        this.surgeTimer = (this.level.surgeIntervalMin + Math.random() * span) * surgeFactor;
       }
       if (this.surgeActive > 0) {
         this.surgeActive = Math.max(0, this.surgeActive - dt);
@@ -54,14 +84,14 @@
 
       // Calculate pressure rise rate
       const difficulty = Math.min(1, this.elapsed / g.DIFFICULTY_RAMP_SECONDS);
-      let riseRate = g.BASE_PRESSURE_RISE + difficulty * (g.MAX_PRESSURE_RISE - g.BASE_PRESSURE_RISE);
+      let riseRate = this.level.baseRise + difficulty * (this.level.maxRise - this.level.baseRise);
       if (this.surgeActive > 0) {
-        riseRate += 14;
+        riseRate += this.settings.surgeMode === "intense" ? 18 : 14;
       }
 
       // Apply venting force from bellows
       if (this.isVenting) {
-        this.pressure -= g.VENT_FORCE * dt;
+        this.pressure -= this.level.ventForce * dt;
         this.bellowsPhase += dt * 14;
         this._spawnSteamBurst(2);
       } else {
@@ -87,7 +117,7 @@
       }
 
       // Scoring in safe green zone
-      const inSafeZone = this.pressure >= g.SAFE_MIN && this.pressure <= g.SAFE_MAX;
+      const inSafeZone = this.pressure >= this.level.safeMin && this.pressure <= this.level.safeMax;
       if (inSafeZone) {
         this.combo = Math.min(4, this.combo + dt * 0.25);
         this.score += g.SCORE_PER_SECOND * this.combo * dt;
@@ -101,7 +131,7 @@
       }
 
       // Screen shake near red zone
-      if (this.pressure > g.SHAKE_THRESHOLD) {
+      if (this.settings.screenShake && this.pressure > g.SHAKE_THRESHOLD) {
         this.shakeAmount = ((this.pressure - g.SHAKE_THRESHOLD) / (100 - g.SHAKE_THRESHOLD)) * 5;
         this.shakeTime = 0.08;
       }
@@ -113,8 +143,10 @@
       if (this.damageCooldown > 0) return;
       this.integrity -= 1;
       this.damageCooldown = this.cfg.GAME.DAMAGE_COOLDOWN;
-      this.shakeTime = 0.35;
-      this.shakeAmount = 10;
+      if (this.settings.screenShake) {
+        this.shakeTime = 0.35;
+        this.shakeAmount = 10;
+      }
       this._spawnSteamBurst(18);
       if (this.integrity <= 0) {
         this.integrity = 0;
