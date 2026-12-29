@@ -42,6 +42,7 @@
     reset() {
       const g = this.cfg.GAME;
       this.pressure = g.INITIAL_PRESSURE;
+      this.temperature = 480;
       this.integrity = g.INITIAL_INTEGRITY;
       this.score = 0;
       this.elapsed = 0;
@@ -160,12 +161,29 @@
         this._takeDamage();
       }
 
-      // Scoring in safe green zone
+      // Linked furnace temperature dynamics
+      const heatFromPressure = (this.pressure - 40) * 0.95;
+      const surgeHeat = this.surgeActive > 0 ? 42 : 0;
+      const coolingFromVent = this.isVenting && this.airBladder > 4 ? 75 : 0;
+      this.temperature += (heatFromPressure + surgeHeat - coolingFromVent + 18) * dt;
+      this.temperature = Math.max(100, Math.min(1000, this.temperature));
+
+      if (this.temperature >= 980) {
+        this.temperature = 860;
+        this._takeDamage();
+      } else if (this.temperature <= 120) {
+        this.temperature = 240;
+        this._takeDamage();
+      }
+
+      // Scoring in safe green zone (bonus when linked furnace temp is also in safe target)
       const inSafeZone = this.pressure >= this.level.safeMin && this.pressure <= this.level.safeMax;
+      const inSafeTemp = this.temperature >= this.level.tempMin && this.temperature <= this.level.tempMax;
       if (inSafeZone) {
         this.combo = Math.min(4, this.combo + dt * 0.25);
         this.maxCombo = Math.max(this.maxCombo, this.combo);
-        this.score += g.SCORE_PER_SECOND * this.combo * dt;
+        const synergy = inSafeTemp ? 1.25 : 1.0;
+        this.score += g.SCORE_PER_SECOND * this.combo * synergy * dt;
       } else {
         this.combo = Math.max(1, this.combo - dt * 0.7);
       }
@@ -376,6 +394,9 @@
 
       // Analog Pressure Gauge on right
       this._drawPressureGauge(ctx, 705, 290, 92);
+
+      // Linked Furnace Temperature Gauge
+      this._drawTemperatureGauge(ctx, 565, 190, 26, 200);
 
       // Animated Player Character (Steam Engineer)
       this._drawPlayer(ctx);
@@ -877,6 +898,53 @@
           ? "BOOST READY (+18%)"
           : "AIR BLADDER";
       ctx.fillText(label, cx, barY + 24);
+    }
+
+    _drawTemperatureGauge(ctx, x, y, w, h) {
+      const { COLORS } = this.cfg;
+      const tMin = this.level.tempMin;
+      const tMax = this.level.tempMax;
+      const ratio = Math.max(0, Math.min(1, (this.temperature - 100) / 900));
+      const inTarget = this.temperature >= tMin && this.temperature <= tMax;
+
+      // Brass thermometer housing
+      ctx.fillStyle = "#181410";
+      ctx.strokeStyle = COLORS.brass;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Safe temperature target band
+      const bandTop = y + h - ((tMax - 100) / 900) * h;
+      const bandBottom = y + h - ((tMin - 100) / 900) * h;
+      ctx.fillStyle = "rgba(78, 184, 108, 0.28)";
+      ctx.fillRect(x + 3, bandTop, w - 6, bandBottom - bandTop);
+
+      // Mercury / thermal fill
+      const fillH = Math.max(6, (h - 8) * ratio);
+      ctx.fillStyle = inTarget
+        ? COLORS.safe
+        : this.temperature > tMax
+          ? COLORS.danger
+          : COLORS.warn;
+      ctx.beginPath();
+      ctx.roundRect(x + 5, y + h - 4 - fillH, w - 10, fillH, 6);
+      ctx.fill();
+
+      // Labels
+      ctx.fillStyle = COLORS.brassBright;
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("FURNACE", x + w / 2, y - 18);
+      ctx.fillStyle = inTarget ? COLORS.safe : this.temperature > tMax ? COLORS.danger : COLORS.warn;
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.fillText(`${Math.round(this.temperature)}°C`, x + w / 2, y - 4);
+
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = "10px Segoe UI, sans-serif";
+      ctx.fillText(`${tMin}–${tMax}°C`, x + w / 2, y + h + 14);
     }
 
     _drawPressureGauge(ctx, cx, cy, r) {
