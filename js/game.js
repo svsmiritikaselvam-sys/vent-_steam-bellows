@@ -61,6 +61,32 @@
       this.maxCombo = 1;
       this.isGameOver = false;
       this.isVenting = false;
+
+      // Platform colliders (AABB: x, y, w, h)
+      this.platforms = [
+        { x: 0, y: 445, w: this.cfg.WIDTH, h: 95 }, // Main catwalk floor
+        { x: 35, y: 385, w: 120, h: 16 }, // Left geyser rock ledge
+        { x: 745, y: 385, w: 120, h: 16 }, // Right geyser rock ledge
+        { x: 245, y: 365, w: 96, h: 14 }, // Bellows step platform
+      ];
+
+      // Player character (Steam Engineer)
+      this.player = {
+        x: 310,
+        y: 390,
+        w: 30,
+        h: 54,
+        vx: 0,
+        vy: 0,
+        speed: 250,
+        accel: 1800,
+        friction: 1600,
+        jumpForce: 490,
+        gravity: 1280,
+        grounded: false,
+        facing: 1,
+        animPhase: 0,
+      };
     }
 
     update(dt, input) {
@@ -145,9 +171,65 @@
         this.shakeTime = 0.08;
       }
 
+      this._updatePlayer(dt, input);
       this._updateEmbers(dt);
       this._updateGeysers(dt);
       this._updateParticles(dt);
+    }
+
+    _updatePlayer(dt, input) {
+      const p = this.player;
+      const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+
+      if (moveDir !== 0) {
+        p.vx += moveDir * p.accel * dt;
+        p.vx = Math.max(-p.speed, Math.min(p.speed, p.vx));
+        p.facing = moveDir;
+      } else {
+        const decel = p.friction * dt;
+        if (Math.abs(p.vx) <= decel) p.vx = 0;
+        else p.vx -= Math.sign(p.vx) * decel;
+      }
+
+      if (input.jump && p.grounded) {
+        p.vy = -p.jumpForce;
+        p.grounded = false;
+      }
+
+      p.vy += p.gravity * dt;
+
+      // Horizontal move + wall bounds
+      p.x += p.vx * dt;
+      if (p.x < 8) {
+        p.x = 8;
+        p.vx = 0;
+      } else if (p.x + p.w > this.cfg.WIDTH - 8) {
+        p.x = this.cfg.WIDTH - 8 - p.w;
+        p.vx = 0;
+      }
+
+      // Vertical move + accurate AABB platform collision resolution
+      const prevBottom = p.y + p.h;
+      p.y += p.vy * dt;
+      p.grounded = false;
+
+      for (const plat of this.platforms) {
+        const overlapX = p.x + p.w > plat.x && p.x < plat.x + plat.w;
+        const nextBottom = p.y + p.h;
+        if (overlapX && p.vy >= 0 && prevBottom <= plat.y + 8 && nextBottom >= plat.y) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.grounded = true;
+          break;
+        }
+      }
+
+      // Animation phase
+      if (p.grounded && Math.abs(p.vx) > 10) {
+        p.animPhase += dt * (Math.abs(p.vx) / 22);
+      } else if (p.grounded) {
+        p.animPhase += dt * 3;
+      }
     }
 
     _takeDamage() {
@@ -256,6 +338,13 @@
       ctx.lineTo(WIDTH, 445);
       ctx.stroke();
 
+      // Elevated step platform near bellows
+      ctx.fillStyle = "#3c3128";
+      ctx.strokeStyle = COLORS.brass;
+      ctx.lineWidth = 2;
+      ctx.fillRect(245, 365, 96, 14);
+      ctx.strokeRect(245, 365, 96, 14);
+
       // Steam particles behind boiler lip
       this._drawParticles(ctx);
 
@@ -267,6 +356,9 @@
 
       // Analog Pressure Gauge on right
       this._drawPressureGauge(ctx, 705, 290, 92);
+
+      // Animated Player Character (Steam Engineer)
+      this._drawPlayer(ctx);
 
       // Horizontal Pressure Bar HUD inside canvas
       this._drawPressureBar(ctx, 230, 478, 440, 24);
@@ -492,6 +584,88 @@
       ctx.lineTo(WIDTH, 452);
       ctx.closePath();
       ctx.fill();
+    }
+
+    _drawPlayer(ctx) {
+      const p = this.player;
+      const { COLORS } = this.cfg;
+      const cx = p.x + p.w / 2;
+      const isRunning = p.grounded && Math.abs(p.vx) > 10;
+      const bob = isRunning ? Math.abs(Math.sin(p.animPhase)) * 3 : Math.sin(p.animPhase) * 1.2;
+      const legSwing = isRunning ? Math.sin(p.animPhase) * 8 : p.grounded ? 0 : 6;
+
+      ctx.save();
+      ctx.translate(cx, p.y + p.h - bob);
+      ctx.scale(p.facing, 1);
+
+      // Ground shadow
+      if (p.grounded) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, bob, 16, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Legs
+      ctx.strokeStyle = "#2b2019";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-4, -18);
+      ctx.lineTo(-4 - legSwing, -2);
+      ctx.moveTo(4, -18);
+      ctx.lineTo(4 + legSwing, -2);
+      ctx.stroke();
+
+      // Brass backpack tank
+      ctx.fillStyle = COLORS.brassDark;
+      ctx.strokeStyle = COLORS.brass;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-15, -38, 8, 18, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Torso / leather apron
+      ctx.fillStyle = "#8a5230";
+      ctx.strokeStyle = COLORS.brass;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-10, -38, 20, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Arm swing
+      ctx.strokeStyle = "#c98b55";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(2, -33);
+      ctx.lineTo(2 + legSwing * 0.7, -20);
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = "#f0c89a";
+      ctx.beginPath();
+      ctx.arc(0, -45, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brass helmet
+      ctx.fillStyle = COLORS.brass;
+      ctx.beginPath();
+      ctx.arc(0, -47, 10, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Goggles
+      ctx.fillStyle = "#7ce0f2";
+      ctx.strokeStyle = COLORS.brassDark;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(4, -45, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     _drawPipes(ctx) {

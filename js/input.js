@@ -5,6 +5,9 @@
     constructor(canvas) {
       this.canvas = canvas;
       this.isVenting = false;
+      this.left = false;
+      this.right = false;
+      this.jump = false;
       this.onPauseToggle = null;
       this.onRestart = null;
 
@@ -32,13 +35,25 @@
 
     reset() {
       this.isVenting = false;
+      this.left = false;
+      this.right = false;
+      this.jump = false;
     }
 
     _handleKeyDown(event) {
       const code = event.code;
-      if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      if (code === "Space") {
         event.preventDefault();
         this.isVenting = true;
+      } else if (code === "ArrowLeft" || code === "KeyA") {
+        event.preventDefault();
+        this.left = true;
+      } else if (code === "ArrowRight" || code === "KeyD") {
+        event.preventDefault();
+        this.right = true;
+      } else if (code === "ArrowUp" || code === "KeyW") {
+        event.preventDefault();
+        this.jump = true;
       } else if (code === "KeyP" && typeof this.onPauseToggle === "function") {
         this.onPauseToggle();
       } else if (code === "KeyR" && typeof this.onRestart === "function") {
@@ -48,8 +63,14 @@
 
     _handleKeyUp(event) {
       const code = event.code;
-      if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      if (code === "Space") {
         this.isVenting = false;
+      } else if (code === "ArrowLeft" || code === "KeyA") {
+        this.left = false;
+      } else if (code === "ArrowRight" || code === "KeyD") {
+        this.right = false;
+      } else if (code === "ArrowUp" || code === "KeyW") {
+        this.jump = false;
       }
     }
 
