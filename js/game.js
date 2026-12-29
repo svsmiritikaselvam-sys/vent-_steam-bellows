@@ -66,6 +66,10 @@
       this.maxCombo = 1;
       this.isGameOver = false;
       this.isVenting = false;
+      this.tutorial = {
+        step: 0, // 0: move, 1: bellows, 2: temp, 3: dash, 4: done
+        tempHold: 0,
+      };
 
       // Platform colliders (AABB: x, y, w, h)
       this.platforms = [
@@ -215,6 +219,7 @@
       }
 
       this._updatePlayer(dt, input);
+      this._updateTutorial(dt);
       this._updateEmbers(dt);
       this._updateGeysers(dt);
       this._updateParticles(dt);
@@ -960,30 +965,49 @@
       ctx.fillText(label, cx, barY + 24);
     }
 
+    _updateTutorial(dt) {
+      if (this.level.id !== 1 || !this.tutorial || this.tutorial.step >= 4) return;
+      const t = this.tutorial;
+      if (t.step === 0 && Math.abs(this.player.vx) > 20) {
+        t.step = 1;
+      } else if (t.step === 1 && this.isVenting && this.airBladder < 88) {
+        t.step = 2;
+      } else if (t.step === 2) {
+        if (this.temperature >= this.level.tempMin && this.temperature <= this.level.tempMax) {
+          t.tempHold += dt;
+          if (t.tempHold >= 2) t.step = 3;
+        }
+      } else if (t.step === 3 && this.player.dashTime > 0) {
+        t.step = 4;
+      }
+    }
+
     _drawBeginnerTip(ctx) {
       const { WIDTH, COLORS } = this.cfg;
-      let tip = "Hold [SPACE] or Click to vent steam & pump the bellows";
-      if (this.elapsed > 14 || Math.floor(this.score) >= this.level.targetScore) {
-        tip = "Training Complete! Keep balancing PSI & Furnace Temp";
-      } else if (this.elapsed > 9) {
-        tip = "Keep the Furnace inside 320–680°C for a synergy bonus";
-      } else if (this.elapsed > 4) {
-        tip = "Nice! Hold PSI in the green zone to score faster";
-      }
+      const t = this.tutorial || { step: 4 };
+      const steps = [
+        "Step 1/4: Press [A/D] or [←/→] to move",
+        "Step 2/4: Hold [SPACE] or Click to compress bellows",
+        `Step 3/4: Hold Furnace in ${this.level.tempMin}–${this.level.tempMax}°C (2s)`,
+        "Step 4/4: Press [SHIFT] or [E] for high-speed dash",
+        "✓ All Tutorial Steps Complete! Master the boilers.",
+      ];
+      const tip = steps[Math.min(4, t.step)];
+      const done = t.step >= 4;
 
       ctx.save();
-      ctx.fillStyle = "rgba(22, 18, 14, 0.85)";
-      ctx.strokeStyle = COLORS.safe;
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = "rgba(22, 18, 14, 0.88)";
+      ctx.strokeStyle = done ? COLORS.safe : COLORS.brassBright;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(WIDTH / 2 - 210, 66, 420, 26, 6);
+      ctx.roundRect(WIDTH / 2 - 220, 66, 440, 26, 6);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#b9f2c8";
+      ctx.fillStyle = done ? "#b9f2c8" : COLORS.brassBright;
       ctx.font = "bold 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`TRAINING: ${tip}`, WIDTH / 2, 83);
+      ctx.fillText(tip, WIDTH / 2, 83);
       ctx.restore();
     }
 
